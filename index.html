@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Магазин</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--bg-2:var(--tg-theme-secondary-bg-color,#f4f4f5);--text:var(--tg-theme-text-color,#0f0f0f);--hint:var(--tg-theme-hint-color,#8e8e93);--link:var(--tg-theme-link-color,#229ED9);--button:var(--tg-theme-button-color,#229ED9);--button-text:var(--tg-theme-button-text-color,#fff);--border:rgba(127,127,127,.15);--radius:16px;--radius-sm:10px;--shadow:0 4px 16px rgba(0,0,0,.06);--font:var(--tg-theme-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;padding:0} body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:calc(80px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased} .hidden{display:none!important} button{font-family:inherit;cursor:pointer;} input,button,select{font-size:16px}
+.screen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px} .login-card{width:100%;max-width:400px;background:var(--bg-2);border-radius:24px;padding:40px 28px;box-shadow:var(--shadow);text-align:center;animation:fadeUp .5s ease-out} @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.logo{font-size:64px;margin-bottom:16px;} .brand{font-size:28px;font-weight:800;margin:0 0 8px;} .tagline{color:var(--hint);font-size:15px;margin:0 0 32px} .btn-primary{width:100%;padding:18px 22px;font-size:17px;font-weight:700;border-radius:16px;background:linear-gradient(135deg,#2AABEE 0%,#229ED9 100%);color:#fff;border:none;margin-bottom:10px;box-shadow:0 8px 24px rgba(42,171,238,.35);transition:transform .12s;} .btn-primary:active{transform:scale(.97);} .btn-secondary{width:100%;padding:14px 20px;font-size:15px;font-weight:600;border-radius:12px;background:var(--bg);color:var(--text);border:1px solid var(--border);}
+.trust{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;font-size:13px;color:var(--hint)} .fallback{margin-top:28px;text-align:left;} .fallback summary{cursor:pointer;color:var(--hint);font-size:13px;text-align:center;list-style:none;} .fallback summary::-webkit-details-marker{display:none;} .fallback-body{margin-top:12px;display:flex;flex-direction:column;gap:10px;} input[type=number],input[type=text],input[type=date],input[type=url]{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;} input:focus{border-color:var(--link)}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--border);backdrop-filter:blur(10px)} .tab-btn{flex:1;padding:10px 14px;border-radius:10px;border:none;background:transparent;color:var(--hint);font-size:14px;font-weight:600;transition:background .15s;} .tab-btn.active{background:var(--bg-2);color:var(--text);} .btn-logout{padding:10px 14px;border-radius:10px;border:none;background:transparent;color:#e74c3c;font-size:13px;font-weight:600;} .tab{padding:16px}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px} .product-card{background:var(--bg-2);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .15s;} .product-card:active{transform:scale(.98);} .product-img-wrap{position:relative;aspect-ratio:1/1;background:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--hint);} .product-img-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.product-body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1} .product-title{font-weight:700;font-size:14px;line-height:1.3} .product-price{font-weight:800;font-size:16px;color:var(--button)} .btn-add{margin-top:auto;width:100%;padding:10px;border-radius:10px;border:none;background:var(--button);color:var(--button-text);font-weight:700;font-size:14px;}
+.cart-bar{position:fixed;bottom:0;left:0;right:0;padding:14px 20px calc(14px + env(safe-area-inset-bottom));background:var(--button);color:var(--button-text);display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 -4px 20px rgba(0,0,0,.15);border-radius:20px 20px 0 0;z-index:40} .cart-bar-info{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px} .cart-badge{background:rgba(255,255,255,.25);padding:4px 10px;border-radius:999px;font-size:14px;font-weight:800;} .cart-bar-total{font-weight:800;font-size:17px}
+.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center} .modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5);} .modal-sheet{position:relative;width:100%;max-width:500px;max-height:85vh;background:var(--bg);border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);} .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 0} .modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)} .modal-header h2{margin:0;font-size:20px} .icon-btn{background:transparent;border:none;font-size:20px;color:var(--hint);padding:6px;} .cart-items{flex:1;overflow-y:auto;padding:12px 20px} .empty-cart{text-align:center;color:var(--hint);padding:40px 0;font-size:15px}
+.cart-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)} .cart-item-img{width:56px;height:56px;border-radius:12px;background:var(--bg-2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:24px;flex-shrink:0} .cart-item-img img{width:100%;height:100%;object-fit:cover} .cart-item-info{flex:1;min-width:0} .cart-item-title{font-weight:700;font-size:14px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .cart-item-price{font-size:13px;color:var(--hint)} .cart-item-controls{display:flex;align-items:center;gap:6px;flex-shrink:0} .qty-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg-2);color:var(--text);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;} .qty-btn.delete{color:#e74c3c;font-size:14px} .qty-val{font-weight:700;font-size:15px;min-width:22px;text-align:center}
+.modal-footer{padding:16px 20px;border-top:1px solid var(--border);background:var(--bg)} .total-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:17px} .total-row strong{font-size:20px}
+.admin-form{background:var(--bg-2);padding:16px;border-radius:var(--radius);margin-bottom:16px;display:flex;flex-direction:column;gap:10px} .admin-form h3{margin:0 0 6px;font-size:16px} .admin-product-row{display:flex;align-items:center;gap:12px;padding:10px;background:var(--bg-2);border-radius:var(--radius-sm);margin-bottom:8px} .admin-product-row img,.admin-product-row .ph{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0} .admin-product-row .info{flex:1;min-width:0} .admin-product-row .info .name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .admin-product-row .info .price{font-size:13px;color:var(--hint)} .admin-product-row .actions{display:flex;gap:6px} .btn-small{padding:8px 12px;border-radius:8px;border:none;font-size:13px;font-weight:600;} .btn-small.edit{background:var(--bg);color:var(--text);border:1px solid var(--border)} .btn-small.delete{background:rgba(231,76,60,.1);color:#e74c3c} .btn-small.approve{background:#2ecc71;color:#fff;} .btn-small.block{background:#e74c3c;color:#fff;}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px} .file-input-wrapper {position: relative; width: 100%; height: 50px; margin-bottom: 10px;} .file-input-wrapper input[type=file] {position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2;} .file-input-label {display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; background: var(--bg); border: 2px dashed var(--button); border-radius: 12px; color: var(--button); font-weight: 700; pointer-events: none;} .photo-preview{width:100%; height:150px; border-radius:10px;object-fit:contain;background:var(--bg);align-self:center;margin-bottom:10px;}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="screen">
+  <div class="login-card">
+    <div class="logo">🛍️</div>
+    <h1 class="brand">Магазин</h1>
+    <p class="tagline">Быстрая доставка • Удобный заказ</p>
+    <button class="btn-primary" id="loginBtn" onclick="loginTelegram(this)">
+      <span class="btn-icon">✈️</span> <span class="btn-label">Войти через Telegram</span>
+    </button>
+    <div class="trust"><span>🔒</span> <span>Безопасный вход</span></div>
+    <details class="fallback">
+      <summary>Проблемы со входом?</summary>
+      <div class="fallback-body">
+        <input type="number" id="testId" placeholder="Ваш Telegram ID" inputmode="numeric">
+        <button class="btn-secondary" onclick="manualLogin()">Войти по ID</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div id="pendingScreen" class="screen hidden">
+  <div class="login-card">
+    <div class="logo" style="font-size:48px;">⏳</div>
+    <h2>Заявка на проверке</h2>
+    <p class="tagline">Администратор скоро подтвердит ваш доступ</p>
+    <p style="font-size:14px;color:var(--hint)">Ваш ID: <span id="pendingUserId" style="font-weight:bold;color:var(--text)"></span></p>
+    <button class="btn-primary" onclick="checkStatusAgain()" style="margin-top:10px;">Проверить статус</button>
+    <button class="btn-secondary" onclick="logout()">Выйти</button>
+  </div>
+</div>
+
+<div id="mainScreen" class="hidden">
+  <header class="topbar">
+    <button id="tabShop" class="tab-btn active" onclick="switchTab('shop')">🛍️ Магазин</button>
+    <button id="tabAdmin" class="tab-btn hidden" onclick="switchTab('admin')">⚙️ Админ</button>
+    <button class="btn-logout" onclick="logout()">Выйти</button>
+  </header>
+
+  <main id="shopTab" class="tab">
+    <div id="shopProductList" class="product-grid"></div>
+  </main>
+
+  <main id="adminTab" class="tab hidden">
+    <div class="admin-form">
+      <h3 id="formTitle">Добавить товар</h3>
+      <input type="hidden" id="editProductId">
+      <input type="text" id="pTitle" placeholder="Название">
+      <input type="text" id="pDesc" placeholder="Описание">
+      <div class="row-2">
+        <input type="number" id="pPrice" placeholder="Цена (BYN)" step="0.01">
+        <input type="text" id="pWeight" placeholder="Вес (1.5 кг)">
+      </div>
+      <img id="photoPreview" class="photo-preview hidden" alt="">
+      <div class="file-input-wrapper">
+        <input type="file" id="pPhoto" accept="image/jpeg,image/png">
+        <div class="file-input-label"><span>📷 Выбрать фото</span></div>
+      </div>
+      <input type="text" id="pPhotoUrl" placeholder="ИЛИ вставьте ссылку (http...)">
+      <button class="btn-primary" id="saveBtn" onclick="saveProduct()">Сохранить</button>
+      <button class="btn-secondary hidden" id="cancelBtn" onclick="cancelEdit()">Отмена</button>
+    </div>
+    <h3 style="margin:20px 0 10px">Список товаров</h3>
+    <div id="adminProductList"></div>
+    <h3 style="margin:20px 0 10px">Пользователи</h3>
+    <div id="userList"></div>
+  </main>
+
+  <div id="bottomCart" class="cart-bar hidden" onclick="openCart()">
+    <div class="cart-bar-info"><span class="cart-badge" id="cartCount">0</span> <span>Корзина</span></div>
+    <div class="cart-bar-total" id="cartTotal">0.00 BYN</div>
+  </div>
+</div>
+
+<div id="cartModal" class="modal hidden">
+  <div class="modal-backdrop" onclick="closeCart()"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <header class="modal-header"><h2>Корзина</h2><button class="icon-btn" onclick="closeCart()">✕</button></header>
+    <div id="cartItems" class="cart-items"></div>
+    <footer class="modal-footer">
+      <div class="total-row"><span>Итого:</span><strong id="modalTotal">0.00 BYN</strong></div>
+      <button class="btn-primary" onclick="checkout()">Оформить заказ</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://axhjebgikbtzgezyhahy.supabase.co'; 
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4aGplYmdpa2J0emdlenloYWh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMDQ4NDMsImV4cCI6MjEwODY4MDg0M30.X5RPz24EfA8j_1O1vgCwsOVBwnEBVx0_6_1-66RgUtw';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SESSION_KEY = 'shop_session_v4'; const CART_KEY = 'shop_cart_v4';
+const state = { user: null, isAdmin: false, products: [], cart: [], usersList: [] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const formatPrice = (n) => `${Number(n || 0).toFixed(2)} BYN`;
+function showAlert(msg) { alert(msg); }
+function showScreen(name) { ['login', 'pending', 'main'].forEach(s => document.getElementById(s + 'Screen').classList.toggle('hidden', s !== name)); }
+function saveSession(u){ try { localStorage.setItem(SESSION_KEY, JSON.stringify(u)); } catch {} }
+function loadSession(){ try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } }
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+function saveCart(){ try { localStorage.setItem(CART_KEY, JSON.stringify(state.cart)); } catch {} }
+function loadCart(){ try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; } }
+
+async function init() {
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand?.(); }
+  state.cart = loadCart(); updateCartUI();
+  const tgUser = tg?.initDataUnsafe?.user;
+  if (tgUser?.id) { try { await doLogin(tgUser.id, tgUser.first_name || '', tgUser.username || '', { silent: true }); return; } catch (e) {} }
+  const saved = loadSession();
+  if (saved?.id) { try { await doLogin(saved.id, saved.name, saved.username, { silent: true }); return; } catch { clearSession(); } }
+  showScreen('login');
+}
+
+async function loginTelegram(btn) {
+  const tg = window.Telegram?.WebApp; const user = tg?.initDataUnsafe?.user;
+  if (!user) return showAlert('Вы открыли приложение вне Telegram.');
+  btn.disabled = true; btn.textContent = 'Вход...';
+  try { await doLogin(user.id, user.first_name, user.username, { silent: false }); } catch (e) { btn.disabled = false; btn.textContent = 'Войти через Telegram'; }
+}
+async function manualLogin() { const id = Number($('testId').value.trim()); if (!id) return showAlert('Введите ID'); try { await doLogin(id, '', '', { silent: false }); } catch (e) {} }
+async function checkStatusAgain() { const saved = loadSession(); if (saved?.id) await doLogin(saved.id, saved.name, saved.username, { silent: false }); }
+
+async function doLogin(id, name, username, { silent = false } = {}) {
+  try {
+    const { data: user, error } = await db.from('users').select('*').eq('telegram_id', id).maybeSingle();
+    if (error) throw error;
+    if (!user) {
+      await db.from('users').insert([{ telegram_id: id, name, username, status: 'pending', is_admin: false }]);
+      saveSession({ id, name, username }); $('pendingUserId').textContent = id; showScreen('pending'); return;
+    }
+    if (user.status === 'pending') { saveSession({ id, name: user.name, username: user.username }); $('pendingUserId').textContent = id; showScreen('pending'); return; }
+    if (user.status === 'blocked') throw new Error('Доступ заблокирован');
+    state.user = user; state.isAdmin = !!(user.is_admin === true); saveSession({ id, name: user.name, username: user.username });
+    if (state.isAdmin) $('tabAdmin').classList.remove('hidden');
+    showScreen('main'); await loadProducts();
+  } catch (e) { if (!silent) showAlert('Ошибка входа: ' + e.message); throw e; }
+}
+function logout() { clearSession(); location.reload(); }
+
+async function loadProducts() {
+  const { data, error } = await db.from('products').select('*').order('id', { ascending: true });
+  if (error) { console.error(error); return; }
+  state.products = data || []; renderShop();
+  if (state.isAdmin) { renderAdminList(); loadUsers(); }
+  updateCartUI();
+}
+
+function renderShop() {
+  const grid = $('shopProductList');
+  if (!state.products.length) { grid.innerHTML = `<div class="empty-cart">Товаров нет</div>`; return; }
+  grid.innerHTML = state.products.map((p, i) => {
+    const img = p.image_url ? `<img src="${esc(p.image_url)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.parentElement.innerHTML='📦';">` : '';
+    return `<div class="product-card"><div class="product-img-wrap">${img || '📦'}</div><div class="product-body"><div class="product-title">${esc(p.title)}</div><div class="product-price">${formatPrice(p.price)}</div><button class="btn-add" onclick="addToCart('${esc(p.id)}')">Добавить</button></div></div>`;
+  }).join('');
+}
+
+function addToCart(id) { const item = state.cart.find(x => String(x.id) === String(id)); if (item) item.qty += 1; else state.cart.push({ id: String(id), qty: 1 }); saveCart(); updateCartUI(); }
+function changeQty(id, delta) { const item = state.cart.find(x => String(x.id) === String(id)); if (!item) return; item.qty += delta; if (item.qty <= 0) state.cart = state.cart.filter(x => String(x.id) !== String(id)); saveCart(); renderCart(); updateCartUI(); }
+function removeFromCart(id) { state.cart = state.cart.filter(x => String(x.id) !== String(id)); saveCart(); renderCart(); updateCartUI(); }
+function cartTotal() { return state.cart.reduce((s, x) => { const p = state.products.find(p => String(p.id) === String(x.id)); return s + (p ? Number(p.price) * x.qty : 0); }, 0); }
+function updateCartUI() { const count = state.cart.reduce((s, x) => s + x.qty, 0); $('cartCount').textContent = count; $('cartTotal').textContent = formatPrice(cartTotal()); $('bottomCart').classList.toggle('hidden', count === 0); if (!$('cartModal').classList.contains('hidden')) renderCart(); }
+function renderCart() {
+  const container = $('cartItems');
+  if (!state.cart.length) { container.innerHTML = `<div class="empty-cart">Корзина пуста</div>`; $('modalTotal').textContent = formatPrice(0); return; }
+  container.innerHTML = state.cart.map(item => {
+    const p = state.products.find(p => String(p.id) === String(item.id));
+    if (!p) return '';
+    const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : '📦';
+    return `<div class="cart-item"><div class="cart-item-img">${img}</div><div class="cart-item-info"><div class="cart-item-title">${esc(p.title)}</div><div class="cart-item-price">${formatPrice(p.price)} × ${item.qty} = ${formatPrice(Number(p.price) * item.qty)}</div></div><div class="cart-item-controls"><button class="qty-btn" onclick="changeQty('${esc(item.id)}', -1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="changeQty('${esc(item.id)}', 1)">+</button><button class="qty-btn delete" onclick="removeFromCart('${esc(item.id)}')">🗑</button></div></div>`;
+  }).join('');
+  $('modalTotal').textContent = formatPrice(cartTotal());
+}
+function openCart() { renderCart(); $('cartModal').classList.remove('hidden'); }
+function closeCart() { $('cartModal').classList.add('hidden'); }
+
+async function checkout() {
+  if (!state.cart.length) return;
+  const btn = document.querySelector('.modal-footer .btn-primary'); const orig = btn.textContent;
+  btn.textContent = 'Отправка...'; btn.disabled = true;
+  try {
+    const cartData = state.cart.map(item => { const p = state.products.find(x => String(x.id) === String(item.id)); return { title: p.title, qty: item.qty }; });
+    const payload = { user: { username: state.user.username || state.user.name || 'Клиент', id: state.user.telegram_id }, cart: cartData, total: cartTotal(), date: new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' }) };
+    
+    // ТУТ ПУТЬ ДЛЯ NETLIFY
+    const res = await fetch('/.netlify/functions/send-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    
+    if (!res.ok) throw new Error('Ошибка сервера (Netlify).');
+    showAlert('Заказ оформлен!'); state.cart = []; saveCart(); updateCartUI(); closeCart();
+  } catch (e) { showAlert('Ошибка: ' + e.message); } finally { btn.textContent = orig; btn.disabled = false; }
+}
+
+let isSaving = false, editingId = null, pendingPhotoFile = null;
+function renderAdminList() {
+  const list = $('adminProductList');
+  list.innerHTML = state.products.map(p => {
+    const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : `<div class="ph">📦</div>`;
+    return `<div class="admin-product-row">${img}<div class="info"><div class="name">${esc(p.title)}</div><div class="price">${formatPrice(p.price)}</div></div><div class="actions"><button class="btn-small edit" onclick="editProduct('${esc(p.id)}')">✎</button><button class="btn-small delete" onclick="deleteProduct('${esc(p.id)}')">✕</button></div></div>`;
+  }).join('');
+}
+$('pPhoto')?.addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; pendingPhotoFile = f; $('pPhotoUrl').value = ''; const reader = new FileReader(); reader.onload = (ev) => { $('photoPreview').src = ev.target.result; $('photoPreview').classList.remove('hidden'); }; reader.readAsDataURL(f); });
+$('pPhotoUrl')?.addEventListener('input', (e) => { const url = e.target.value.trim(); if (url) { $('photoPreview').src = url; $('photoPreview').classList.remove('hidden'); pendingPhotoFile = null; $('pPhoto').value = ''; } else { $('photoPreview').classList.add('hidden'); } });
+
+function editProduct(id) {
+  const p = state.products.find(x => String(x.id) === String(id)); if (!p) return;
+  editingId = id; $('formTitle').textContent = 'Редактировать'; $('editProductId').value = id; $('pTitle').value = p.title || ''; $('pDesc').value = p.description || ''; $('pPrice').value = p.price || ''; $('pWeight').value = p.weight || '';
+  $('saveBtn').textContent = 'Обновить'; $('cancelBtn').classList.remove('hidden'); $('pPhotoUrl').value = p.image_url || '';
+  if (p.image_url) { $('photoPreview').src = p.image_url; $('photoPreview').classList.remove('hidden'); } else { $('photoPreview').classList.add('hidden'); $('photoPreview').src = ''; }
+  pendingPhotoFile = null; $('pPhoto').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelEdit() {
+  editingId = null; pendingPhotoFile = null; $('formTitle').textContent = 'Добавить товар'; $('editProductId').value = ''; $('pTitle').value = ''; $('pDesc').value = ''; $('pPrice').value = ''; $('pWeight').value = ''; $('pPhotoUrl').value = ''; $('pPhoto').value = ''; $('photoPreview').classList.add('hidden'); $('saveBtn').textContent = 'Сохранить'; $('cancelBtn').classList.add('hidden');
+}
+function compressImage(file, maxSize = 1024, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image(); img.onload = () => {
+        let { width, height } = img; if (width > maxSize || height > maxSize) { if (width > height) { height = Math.round((height * maxSize) / width); width = maxSize; } else { width = Math.round((width * maxSize) / height); height = maxSize; } }
+        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => { if (!blob) return reject(new Error('Compress failed')); resolve(new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })); }, 'image/jpeg', quality);
+      }; img.onerror = reject; img.src = e.target.result;
+    }; reader.onerror = reject; reader.readAsDataURL(file);
+  });
+}
+async function saveProduct() {
+  if (isSaving) return;
+  const title = $('pTitle').value.trim(), desc = $('pDesc').value.trim(), price = Number($('pPrice').value), weight = $('pWeight').value.trim(), manualUrl = $('pPhotoUrl').value.trim();
+  if (!title) return showAlert('Введите название'); if (!price || price <= 0) return showAlert('Введите цену');
+  isSaving = true; const btn = $('saveBtn'); const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Сохранение...';
+  try {
+    let photoUrl = editingId ? (state.products.find(p => String(p.id) === String(editingId))?.image_url || null) : null;
+    if (manualUrl) { photoUrl = manualUrl; } else if (pendingPhotoFile) {
+      const compressed = await compressImage(pendingPhotoFile, 1024, 0.82); const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+      const { error: upErr } = await db.storage.from('photos').upload(path, compressed, { contentType: 'image/jpeg' }); if (upErr) throw new Error('Ошибка фото: ' + upErr.message);
+      const { data: urlData } = db.storage.from('photos').getPublicUrl(path); photoUrl = urlData.publicUrl;
+    }
+    const payload = { title, description: desc || null, price, weight: weight || null, image_url: photoUrl };
+    if (editingId) { const { error } = await db.from('products').update(payload).eq('id', editingId); if (error) throw error; } 
+    else { const { data, error } = await db.from('products').insert([payload]).select(); if (error) throw error; if (data?.[0]) state.products.push(data[0]); }
+    await loadProducts(); cancelEdit();
+  } catch (e) { showAlert('Ошибка: ' + e.message); } finally { isSaving = false; btn.disabled = false; btn.textContent = orig; }
+}
+async function deleteProduct(id) { if (!confirm('Удалить?')) return; try { await db.from('products').delete().eq('id', id); await loadProducts(); } catch (e) { showAlert(e.message); } }
+
+async function loadUsers() {
+  const { data } = await db.from('users').select('*'); state.usersList = data || [];
+  const list = $('userList'); if (!state.usersList.length) { list.innerHTML = `<div class="empty-cart">Пусто</div>`; return; }
+  list.innerHTML = state.usersList.map(u => {
+    let color = u.status === 'active' ? '#2ecc71' : (u.status === 'pending' ? '#f1c40f' : '#e74c3c');
+    return `<div class="admin-product-row"><div class="info"><div class="name">${esc(u.name || 'Без имени')} (${esc(u.telegram_id)})</div><div class="price" style="color:${color}; font-weight:700;">${u.status}</div></div><div class="actions">${u.status === 'pending' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.id)}', 'active')">Одобрить</button>` : ''}${u.status === 'active' && u.telegram_id !== state.user.telegram_id ? `<button class="btn-small block" onclick="updateUserStatus('${esc(u.id)}', 'blocked')">Блок</button>` : ''}${u.status === 'blocked' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.id)}', 'active')">Разблок</button>` : ''}</div></div>`;
+  }).join('');
+}
+async function updateUserStatus(id, newStatus) { await db.from('users').update({ status: newStatus }).eq('id', id); loadUsers(); }
+function switchTab(name) { $('shopTab').classList.toggle('hidden', name !== 'shop'); $('adminTab').classList.toggle('hidden', name !== 'admin'); $('tabShop').classList.toggle('active', name === 'shop'); $('tabAdmin').classList.toggle('active', name === 'admin'); if (name === 'admin') loadUsers(); }
+init();
+</script>
+</body>
+</html>
