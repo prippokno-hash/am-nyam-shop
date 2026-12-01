@@ -96,7 +96,7 @@ input:focus{border-color:var(--link)}
 .admin-product-row .info{flex:1;min-width:0} 
 .admin-product-row .info .name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} 
 .admin-product-row .info .price{font-size:13px;color:var(--hint)} 
-.admin-product-row .actions{display:flex;gap:6px} 
+.admin-product-row .actions{display:flex;gap:6px;align-items:center} 
 .btn-small{padding:8px 12px;border-radius:8px;border:none;font-size:13px;font-weight:600;} 
 .btn-small.edit{background:var(--bg);color:var(--text);border:1px solid var(--border)} 
 .btn-small.delete{background:rgba(231,76,60,.1);color:#e74c3c} 
@@ -277,14 +277,20 @@ async function doLogin(id, name, username, { silent = false } = {}) {
     if (error) throw error;
     
     if (!user) {
-      await db.from('users').insert([{ telegram_id: id, name: name || 'Пользователь', username, status: 'pending', is_admin: false }]);
+      await db.from('users').insert([{ telegram_id: id, name: name || 'Пользователь', username: username, status: 'pending', is_admin: false }]);
       saveSession({ id, name, username }); $('pendingUserId').textContent = id; showScreen('pending'); return;
     }
 
-    // Обновляем имя, если оно пустое или "Без имени", а телеграм передал данные
-    if (name && (!user.name || user.name === 'Без имени' || user.name === 'Пользователь')) {
-      await db.from('users').update({ name: name, username: username }).eq('telegram_id', id);
-      user.name = name; user.username = username;
+    // Обновляем имя и username, если их не было
+    if (name || username) {
+      const updates = {};
+      if (name && (!user.name || user.name === 'Без имени' || user.name === 'Пользователь')) updates.name = name;
+      if (username && !user.username) updates.username = username;
+      
+      if (Object.keys(updates).length > 0) {
+        await db.from('users').update(updates).eq('telegram_id', id);
+        Object.assign(user, updates);
+      }
     }
 
     if (user.status === 'pending') { saveSession({ id, name: user.name, username: user.username }); $('pendingUserId').textContent = id; showScreen('pending'); return; }
@@ -449,29 +455,38 @@ async function loadUsers() {
   if (!state.usersList.length) { list.innerHTML = `<div class="empty-cart">Пусто</div>`; return; }
   
   list.innerHTML = state.usersList.map(u => {
-    // Проверяем оба статуса
     const isActive = (u.status === 'active' || u.status === 'approved');
     let color = isActive ? '#2ecc71' : (u.status === 'pending' ? '#f1c40f' : '#e74c3c');
     let statusText = isActive ? 'Активен' : (u.status === 'pending' ? 'Ожидает' : 'Заблокирован');
 
+    // Красивое отображение имени и ника
+    let displayName = u.name || 'Без имени';
+    if (u.username && u.username !== u.name && u.username !== 'test_user') {
+      displayName += ` (@${u.username})`;
+    }
+
     return `
       <div class="admin-product-row">
         <div class="info">
-          <div class="name">${esc(u.name || 'Без имени')} (${esc(u.telegram_id)})</div>
+          <div class="name">${esc(displayName)} <span style="font-size:11px;color:var(--hint)">(${esc(u.telegram_id)})</span></div>
           <div class="price" style="color:${color}; font-weight:700;">${statusText}</div>
         </div>
         <div class="actions">
-          ${u.status === 'pending' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.id)}', 'active')">Одобрить</button>` : ''}
-          ${isActive && u.telegram_id !== state.user.telegram_id ? `<button class="btn-small block" onclick="updateUserStatus('${esc(u.id)}', 'blocked')">Блок</button>` : ''}
-          ${u.status === 'blocked' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.id)}', 'active')">Разблок</button>` : ''}
+          ${u.status === 'pending' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.telegram_id)}', 'active')">Одобрить</button>` : ''}
+          ${isActive && u.telegram_id !== state.user.telegram_id ? `<button class="btn-small block" onclick="updateUserStatus('${esc(u.telegram_id)}', 'blocked')">Блок</button>` : ''}
+          ${u.status === 'blocked' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.telegram_id)}', 'active')">Разблок</button>` : ''}
         </div>
       </div>`;
   }).join('');
 }
 
-async function updateUserStatus(id, newStatus) { 
-  await db.from('users').update({ status: newStatus }).eq('id', id); 
-  loadUsers(); 
+async function updateUserStatus(telegram_id, newStatus) { 
+  try {
+    await db.from('users').update({ status: newStatus }).eq('telegram_id', telegram_id); 
+    loadUsers(); 
+  } catch (e) {
+    alert('Ошибка при смене статуса: ' + e.message);
+  }
 }
 
 /* ============ TABS ============ */
