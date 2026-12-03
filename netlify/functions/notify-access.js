@@ -7,6 +7,11 @@ exports.handler = async (event) => {
   try {
     const { name, username, id } = JSON.parse(event.body);
     
+    // ЗАЩИТА: Если ID нет, он меньше 100000 или это строка (а не число) — блокируем
+    if (!id || isNaN(id) || id < 100000) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'Invalid ID' }) };
+    }
+
     let msg = `⚠️ **Новая заявка на доступ!**\n\n`;
     msg += `👤 Имя: ${name || 'Без имени'}\n`;
     msg += `🔗 Ник: @${username || 'нет'}\n`;
@@ -16,7 +21,7 @@ exports.handler = async (event) => {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: ADMIN_TG_ID, text: msg })
+      body: JSON.stringify({ chat_id: ADMIN_TG_ID, text: msg, parse_mode: 'Markdown' })
     });
 
     return { statusCode: 200, body: 'ok' };
