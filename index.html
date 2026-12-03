@@ -37,15 +37,20 @@ input,button,select{font-size:16px}
 .fallback summary{cursor:pointer;color:var(--hint);font-size:13px;text-align:center;list-style:none;} 
 .fallback summary::-webkit-details-marker{display:none;} 
 .fallback-body{margin-top:12px;display:flex;flex-direction:column;gap:10px;} 
-input[type=number],input[type=text],input[type=date],input[type=url]{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;} 
+input[type=number],input[type=text],input[type=date],input[type=url],input[type=search]{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;} 
 input:focus{border-color:var(--link)}
 
 /* MAIN */
 .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--border);backdrop-filter:blur(10px)} 
-.tab-btn{flex:1;padding:10px 14px;border-radius:10px;border:none;background:transparent;color:var(--hint);font-size:14px;font-weight:600;transition:background .15s;} 
+.tab-btn{flex:1;padding:10px 14px;border-radius:10px;border:none;background:transparent;color:var(--hint);font-size:14px;font-weight:600;transition:background .15s;position:relative;} 
 .tab-btn.active{background:var(--bg-2);color:var(--text);} 
 .btn-logout{padding:10px 14px;border-radius:10px;border:none;background:transparent;color:#e74c3c;font-size:13px;font-weight:600;} 
 .tab{padding:16px}
+
+/* SEARCH */
+.search-box { margin-bottom: 16px; position: relative; }
+.search-box input { padding-left: 40px; }
+.search-box::before { content: '🔍'; position: absolute; left: 14px; top: 14px; font-size: 16px; opacity: 0.5; }
 
 /* PRODUCTS */
 .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px} 
@@ -152,6 +157,9 @@ input:focus{border-color:var(--link)}
   </header>
 
   <main id="shopTab" class="tab">
+    <div class="search-box">
+      <input type="search" id="shopSearch" placeholder="Поиск товаров..." oninput="filterShop(this.value)">
+    </div>
     <div id="shopProductList" class="product-grid"></div>
   </main>
 
@@ -176,6 +184,9 @@ input:focus{border-color:var(--link)}
     </div>
 
     <h3 style="margin:20px 0 10px">Список товаров</h3>
+    <div class="search-box" style="margin-bottom:10px;">
+      <input type="search" id="adminSearch" placeholder="Быстрый поиск в админке..." oninput="filterAdmin(this.value)">
+    </div>
     <div id="adminProductList"></div>
 
     <h3 style="margin:20px 0 10px">Доступные дни</h3>
@@ -215,10 +226,10 @@ const SUPABASE_URL = 'https://axhjebgikbtzgezyhahy.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4aGplYmdpa2J0emdlenloYWh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMDQ4NDMsImV4cCI6MjEwODY4MDg0M30.X5RPz24EfA8j_1O1vgCwsOVBwnEBVx0_6_1-66RgUtw';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const SESSION_KEY = 'shop_session_v5'; 
-const CART_KEY = 'shop_cart_v5';
+const SESSION_KEY = 'shop_session_v6'; 
+const CART_KEY = 'shop_cart_v6';
 
-const state = { user: null, isAdmin: false, products: [], cart: [], usersList: [], daysList: [] };
+const state = { user: null, isAdmin: false, allProducts: [], products: [], cart: [], usersList: [], daysList: [] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const formatPrice = (n) => `${Number(n || 0).toFixed(2)} BYN`;
@@ -278,6 +289,14 @@ async function doLogin(id, name, username, { silent = false } = {}) {
     
     if (!user) {
       await db.from('users').insert([{ telegram_id: id, name: name || 'Пользователь', username: username, status: 'pending', is_admin: false }]);
+      
+      // ОПОВЕЩЕНИЕ АДМИНУ (Отправляем запрос на Netlify)
+      fetch('/.netlify/functions/notify-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, username, id })
+      }).catch(err => console.log('Ошибка оповещения:', err));
+
       saveSession({ id, name, username }); $('pendingUserId').textContent = id; showScreen('pending'); return;
     }
 
@@ -310,18 +329,38 @@ async function doLogin(id, name, username, { silent = false } = {}) {
 
 function logout() { clearSession(); location.reload(); }
 
-/* ============ PRODUCTS ============ */
+/* ============ PRODUCTS & SEARCH ============ */
 async function loadProducts() {
   const { data, error } = await db.from('products').select('*').order('id', { ascending: true });
   if (error) { console.error(error); return; }
-  state.products = data || []; renderShop();
+  
+  state.allProducts = data || []; 
+  state.products = [...state.allProducts]; // Копия для фильтрации
+  
+  renderShop();
   if (state.isAdmin) renderAdminList();
   updateCartUI();
 }
 
+// Поиск в магазине
+function filterShop(query) {
+  query = query.toLowerCase().trim();
+  if (!query) state.products = [...state.allProducts];
+  else state.products = state.allProducts.filter(p => p.title.toLowerCase().includes(query));
+  renderShop();
+}
+
+// Поиск в админке
+function filterAdmin(query) {
+  query = query.toLowerCase().trim();
+  if (!query) state.products = [...state.allProducts];
+  else state.products = state.allProducts.filter(p => p.title.toLowerCase().includes(query));
+  renderAdminList();
+}
+
 function renderShop() {
   const grid = $('shopProductList');
-  if (!state.products.length) { grid.innerHTML = `<div class="empty-cart">Товаров нет</div>`; return; }
+  if (!state.products.length) { grid.innerHTML = `<div class="empty-cart" style="grid-column: 1/-1;">Ничего не найдено</div>`; return; }
   grid.innerHTML = state.products.map((p, i) => {
     const img = p.image_url ? `<img src="${esc(p.image_url)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.parentElement.innerHTML='📦';">` : '';
     return `<div class="product-card"><div class="product-img-wrap">${img || '📦'}</div><div class="product-body"><div class="product-title">${esc(p.title)}</div><div class="product-price">${formatPrice(p.price)}</div><button class="btn-add" onclick="addToCart('${esc(p.id)}')">Добавить</button></div></div>`;
@@ -332,13 +371,13 @@ function renderShop() {
 function addToCart(id) { const item = state.cart.find(x => String(x.id) === String(id)); if (item) item.qty += 1; else state.cart.push({ id: String(id), qty: 1 }); saveCart(); updateCartUI(); }
 function changeQty(id, delta) { const item = state.cart.find(x => String(x.id) === String(id)); if (!item) return; item.qty += delta; if (item.qty <= 0) state.cart = state.cart.filter(x => String(x.id) !== String(id)); saveCart(); renderCart(); updateCartUI(); }
 function removeFromCart(id) { state.cart = state.cart.filter(x => String(x.id) !== String(id)); saveCart(); renderCart(); updateCartUI(); }
-function cartTotal() { return state.cart.reduce((s, x) => { const p = state.products.find(p => String(p.id) === String(x.id)); return s + (p ? Number(p.price) * x.qty : 0); }, 0); }
+function cartTotal() { return state.cart.reduce((s, x) => { const p = state.allProducts.find(p => String(p.id) === String(x.id)); return s + (p ? Number(p.price) * x.qty : 0); }, 0); }
 function updateCartUI() { const count = state.cart.reduce((s, x) => s + x.qty, 0); $('cartCount').textContent = count; $('cartTotal').textContent = formatPrice(cartTotal()); $('bottomCart').classList.toggle('hidden', count === 0); if (!$('cartModal').classList.contains('hidden')) renderCart(); }
 function renderCart() {
   const container = $('cartItems');
   if (!state.cart.length) { container.innerHTML = `<div class="empty-cart">Корзина пуста</div>`; $('modalTotal').textContent = formatPrice(0); return; }
   container.innerHTML = state.cart.map(item => {
-    const p = state.products.find(p => String(p.id) === String(item.id));
+    const p = state.allProducts.find(p => String(p.id) === String(item.id));
     if (!p) return '';
     const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : '📦';
     return `<div class="cart-item"><div class="cart-item-img">${img}</div><div class="cart-item-info"><div class="cart-item-title">${esc(p.title)}</div><div class="cart-item-price">${formatPrice(p.price)} × ${item.qty} = ${formatPrice(Number(p.price) * item.qty)}</div></div><div class="cart-item-controls"><button class="qty-btn" onclick="changeQty('${esc(item.id)}', -1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="changeQty('${esc(item.id)}', 1)">+</button><button class="qty-btn delete" onclick="removeFromCart('${esc(item.id)}')">🗑</button></div></div>`;
@@ -353,7 +392,7 @@ async function checkout() {
   const btn = document.querySelector('.modal-footer .btn-primary'); const orig = btn.textContent;
   btn.textContent = 'Отправка...'; btn.disabled = true;
   try {
-    const cartData = state.cart.map(item => { const p = state.products.find(x => String(x.id) === String(item.id)); return { title: p.title, qty: item.qty }; });
+    const cartData = state.cart.map(item => { const p = state.allProducts.find(x => String(x.id) === String(item.id)); return { title: p.title, qty: item.qty }; });
     const payload = { user: { username: state.user.username || state.user.name || 'Клиент', id: state.user.telegram_id }, cart: cartData, total: cartTotal(), date: new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' }) };
     
     // Отправка на Netlify
@@ -369,6 +408,8 @@ let isSaving = false, editingId = null, pendingPhotoFile = null;
 
 function renderAdminList() {
   const list = $('adminProductList');
+  if (!state.products.length) { list.innerHTML = `<div class="empty-cart">Ничего не найдено</div>`; return; }
+  
   list.innerHTML = state.products.map(p => {
     const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : `<div class="ph">📦</div>`;
     return `<div class="admin-product-row">${img}<div class="info"><div class="name">${esc(p.title)}</div><div class="price">${formatPrice(p.price)}</div></div><div class="actions"><button class="btn-small edit" onclick="editProduct('${esc(p.id)}')">✎</button><button class="btn-small delete" onclick="deleteProduct('${esc(p.id)}')">✕</button></div></div>`;
@@ -379,7 +420,7 @@ $('pPhoto')?.addEventListener('change', (e) => { const f = e.target.files?.[0]; 
 $('pPhotoUrl')?.addEventListener('input', (e) => { const url = e.target.value.trim(); if (url) { $('photoPreview').src = url; $('photoPreview').classList.remove('hidden'); pendingPhotoFile = null; $('pPhoto').value = ''; } else { $('photoPreview').classList.add('hidden'); } });
 
 function editProduct(id) {
-  const p = state.products.find(x => String(x.id) === String(id)); if (!p) return;
+  const p = state.allProducts.find(x => String(x.id) === String(id)); if (!p) return;
   editingId = id; $('formTitle').textContent = 'Редактировать'; $('editProductId').value = id; $('pTitle').value = p.title || ''; $('pDesc').value = p.description || ''; $('pPrice').value = p.price || ''; $('pWeight').value = p.weight || '';
   $('saveBtn').textContent = 'Обновить'; $('cancelBtn').classList.remove('hidden'); $('pPhotoUrl').value = p.image_url || '';
   if (p.image_url) { $('photoPreview').src = p.image_url; $('photoPreview').classList.remove('hidden'); } else { $('photoPreview').classList.add('hidden'); $('photoPreview').src = ''; }
@@ -406,7 +447,7 @@ async function saveProduct() {
   if (!title) return showAlert('Введите название'); if (!price || price <= 0) return showAlert('Введите цену');
   isSaving = true; const btn = $('saveBtn'); const orig = btn.textContent; btn.disabled = true; btn.textContent = 'Сохранение...';
   try {
-    let photoUrl = editingId ? (state.products.find(p => String(p.id) === String(editingId))?.image_url || null) : null;
+    let photoUrl = editingId ? (state.allProducts.find(p => String(p.id) === String(editingId))?.image_url || null) : null;
     if (manualUrl) { photoUrl = manualUrl; } else if (pendingPhotoFile) {
       const compressed = await compressImage(pendingPhotoFile, 1024, 0.82); const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
       const { error: upErr } = await db.storage.from('photos').upload(path, compressed, { contentType: 'image/jpeg' }); if (upErr) throw new Error('Ошибка фото: ' + upErr.message);
@@ -414,11 +455,13 @@ async function saveProduct() {
     }
     const payload = { title, description: desc || null, price, weight: weight || null, image_url: photoUrl };
     if (editingId) { const { error } = await db.from('products').update(payload).eq('id', editingId); if (error) throw error; } 
-    else { const { data, error } = await db.from('products').insert([payload]).select(); if (error) throw error; if (data?.[0]) state.products.push(data[0]); }
+    else { const { data, error } = await db.from('products').insert([payload]).select(); if (error) throw error; }
+    
+    $('shopSearch').value = ''; $('adminSearch').value = ''; // Сбрасываем поиск
     await loadProducts(); cancelEdit();
   } catch (e) { showAlert('Ошибка: ' + e.message); } finally { isSaving = false; btn.disabled = false; btn.textContent = orig; }
 }
-async function deleteProduct(id) { if (!confirm('Удалить?')) return; try { await db.from('products').delete().eq('id', id); await loadProducts(); } catch (e) { showAlert(e.message); } }
+async function deleteProduct(id) { if (!confirm('Удалить?')) return; try { await db.from('products').delete().eq('id', id); $('shopSearch').value = ''; $('adminSearch').value = ''; await loadProducts(); } catch (e) { showAlert(e.message); } }
 
 /* ============ ADMIN: DAYS ============ */
 async function loadDays() {
@@ -447,11 +490,21 @@ async function removeDay(id) {
   await db.from('available_days').delete().eq('id', id); loadDays();
 }
 
-/* ============ ADMIN: USERS ============ */
+/* ============ ADMIN: USERS & BADGE ============ */
 async function loadUsers() {
   const { data } = await db.from('users').select('*').order('telegram_id'); 
   state.usersList = data || [];
   const list = $('userList'); 
+  
+  // Обновляем красную плашку с количеством заявок
+  const pendingCount = state.usersList.filter(u => u.status === 'pending').length;
+  const tabAdmin = $('tabAdmin');
+  if (pendingCount > 0) {
+    tabAdmin.innerHTML = `⚙️ Админ <span style="background:#e74c3c;color:#fff;border-radius:10px;padding:2px 6px;font-size:11px;margin-left:5px;">${pendingCount}</span>`;
+  } else {
+    tabAdmin.innerHTML = `⚙️ Админ`;
+  }
+
   if (!state.usersList.length) { list.innerHTML = `<div class="empty-cart">Пусто</div>`; return; }
   
   list.innerHTML = state.usersList.map(u => {
@@ -459,7 +512,6 @@ async function loadUsers() {
     let color = isActive ? '#2ecc71' : (u.status === 'pending' ? '#f1c40f' : '#e74c3c');
     let statusText = isActive ? 'Активен' : (u.status === 'pending' ? 'Ожидает' : 'Заблокирован');
 
-    // Красивое отображение имени и ника
     let displayName = u.name || 'Без имени';
     if (u.username && u.username !== u.name && u.username !== 'test_user') {
       displayName += ` (@${u.username})`;
