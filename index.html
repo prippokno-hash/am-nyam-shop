@@ -111,6 +111,7 @@ input:focus { border-color: var(--link); }
 .product-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .product-body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .product-title { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.product-weight { font-size: 12px; color: var(--hint); margin-bottom: 2px; }
 .product-price { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 4px; }
 .btn-add {
   margin-top: auto; width: 100%; padding: 10px; border-radius: var(--radius-sm);
@@ -488,7 +489,16 @@ function renderShop() {
   if (!state.products.length) { grid.innerHTML = `<div class="empty-cart" style="grid-column: 1/-1;">Ничего не найдено</div>`; return; }
   grid.innerHTML = state.products.map((p) => {
     const img = p.image_url ? `<img src="${esc(p.image_url)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.parentElement.innerHTML='📦';">` : '';
-    return `<div class="product-card"><div class="product-img-wrap">${img || '📦'}</div><div class="product-body"><div class="product-title">${esc(p.title)}</div><div class="product-price">${formatPrice(p.price)}</div><button class="btn-add" onclick="addToCart('${esc(p.id)}')">Добавить</button></div></div>`;
+    return `
+      <div class="product-card">
+        <div class="product-img-wrap">${img || '📦'}</div>
+        <div class="product-body">
+          <div class="product-title">${esc(p.title)}</div>
+          ${p.weight ? `<div class="product-weight">${esc(p.weight)}</div>` : ''}
+          <div class="product-price">${formatPrice(p.price)}</div>
+          <button class="btn-add" onclick="addToCart('${esc(p.id)}')">Добавить</button>
+        </div>
+      </div>`;
   }).join('');
 }
 
@@ -550,12 +560,13 @@ function renderCart() {
     const p = state.allProducts.find(p => String(p.id) === String(item.id));
     if (!p) return '';
     const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : '📦';
+    const weightStr = p.weight ? `${esc(p.weight)} ` : '';
     return `
       <div class="cart-item">
         <div class="cart-item-img">${img}</div>
         <div class="cart-item-info">
           <div class="cart-item-title">${esc(p.title)}</div>
-          <div class="cart-item-price">${formatPrice(p.price)} × ${item.qty} = ${formatPrice(Number(p.price) * item.qty)}</div>
+          <div class="cart-item-price">${weightStr}${formatPrice(p.price)} × ${item.qty} = ${formatPrice(Number(p.price) * item.qty)}</div>
         </div>
         <div class="cart-item-controls">
           <button class="qty-btn" onclick="changeQty('${esc(item.id)}', -1)">−</button>
@@ -580,7 +591,7 @@ async function checkout() {
   try {
     const cartData = state.cart.map(item => {
       const p = state.allProducts.find(x => String(x.id) === String(item.id));
-      return { title: p.title, qty: item.qty };
+      return { title: p.title, qty: item.qty, weight: p.weight || '' };
     });
     
     const payload = {
@@ -617,12 +628,13 @@ function renderAdminList() {
   
   list.innerHTML = state.products.map(p => {
     const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : `<div class="ph">📦</div>`;
+    const weightStr = p.weight ? `${esc(p.weight)} | ` : '';
     return `
       <div class="admin-row">
         ${img}
         <div class="info">
           <div class="name">${esc(p.title)}</div>
-          <div class="subtext">${formatPrice(p.price)}</div>
+          <div class="subtext">${weightStr}${formatPrice(p.price)}</div>
         </div>
         <div class="actions">
           <button class="btn-small edit" onclick="editProduct('${esc(p.id)}')">Ред.</button>
