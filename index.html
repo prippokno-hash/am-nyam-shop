@@ -21,7 +21,6 @@
   --radius-sm: 8px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   
-  /* Цвета статусов */
   --status-pending: #f59e0b;
   --status-active: #10b981;
   --status-blocked: #ef4444;
@@ -41,7 +40,6 @@ body {
 button { font-family: inherit; cursor: pointer; border: none; outline: none; }
 input, button, select { font-size: 16px; }
 
-/* ============ ЭКРАНЫ И ФОРМЫ ВХОДА ============ */
 .screen { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; }
 .login-card { width: 100%; max-width: 380px; background: var(--bg-2); border-radius: 20px; padding: 36px 24px; text-align: center; }
 .logo { font-size: 56px; margin-bottom: 12px; }
@@ -62,10 +60,6 @@ input, button, select { font-size: 16px; }
 .btn-secondary:active { background: var(--border); }
 
 .trust { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 20px; font-size: 13px; color: var(--hint); }
-.fallback { margin-top: 24px; text-align: left; }
-.fallback summary { cursor: pointer; color: var(--hint); font-size: 13px; text-align: center; list-style: none; }
-.fallback summary::-webkit-details-marker { display: none; }
-.fallback-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 
 input[type="number"], input[type="text"], input[type="date"], input[type="url"], input[type="search"] {
   width: 100%; padding: 14px 16px; border-radius: var(--radius); border: 1px solid transparent;
@@ -73,7 +67,6 @@ input[type="number"], input[type="text"], input[type="date"], input[type="url"],
 }
 input:focus { border-color: var(--link); }
 
-/* ============ ШАПКА ============ */
 .topbar {
   position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 6px;
   padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--border);
@@ -88,7 +81,6 @@ input:focus { border-color: var(--link); }
 
 .tab { padding: 16px; }
 
-/* ============ ПОИСК ============ */
 .search-box { position: relative; margin-bottom: 16px; }
 .search-box input { padding-left: 40px; background: var(--bg-2); border: 1px solid transparent; }
 .search-box input:focus { background: var(--bg); border-color: var(--link); }
@@ -97,7 +89,6 @@ input:focus { border-color: var(--link); }
   font-size: 14px; opacity: 0.5; pointer-events: none;
 }
 
-/* ============ КАТАЛОГ ============ */
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .product-card {
   background: var(--bg-2); border-radius: var(--radius); overflow: hidden;
@@ -120,7 +111,6 @@ input:focus { border-color: var(--link); }
 }
 .btn-add:active { background: var(--button); color: var(--button-text); }
 
-/* ============ КОРЗИНА ============ */
 .cart-bar {
   position: fixed; bottom: 0; left: 0; right: 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
   background: var(--button); color: var(--button-text); display: flex; align-items: center;
@@ -130,7 +120,6 @@ input:focus { border-color: var(--link); }
 .cart-badge { background: rgba(255,255,255,0.25); padding: 2px 8px; border-radius: 20px; font-size: 13px; font-weight: 700; }
 .cart-bar-total { font-weight: 700; font-size: 16px; }
 
-/* ============ МОДАЛЬНОЕ ОКНО ============ */
 .modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); }
 .modal-sheet {
@@ -163,7 +152,6 @@ input:focus { border-color: var(--link); }
 .total-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 16px; font-weight: 500; }
 .total-row strong { font-size: 20px; font-weight: 700; }
 
-/* ============ АДМИНКА ============ */
 .admin-section { margin-bottom: 24px; }
 .admin-section h3 { font-size: 16px; margin: 0 0 12px; font-weight: 600; }
 .admin-form { background: var(--bg-2); padding: 16px; border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; }
@@ -201,7 +189,6 @@ input:focus { border-color: var(--link); }
 }
 .photo-preview { width: 100%; height: 120px; border-radius: var(--radius-sm); object-fit: contain; background: var(--bg); margin-bottom: 8px; }
 
-/* Индикаторы статусов */
 .status-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
 .status-active { color: var(--status-active); background: rgba(16, 185, 129, 0.1); }
 .status-pending { color: var(--status-pending); background: rgba(245, 158, 11, 0.1); }
@@ -251,7 +238,6 @@ input:focus { border-color: var(--link); }
   </main>
 
   <main id="adminTab" class="tab hidden">
-    <!-- Форма товара -->
     <div class="admin-section">
       <h3 id="formTitle">Добавить товар</h3>
       <div class="admin-form">
@@ -262,21 +248,17 @@ input:focus { border-color: var(--link); }
           <input type="number" id="pPrice" placeholder="Цена (BYN)" step="0.01">
           <input type="text" id="pWeight" placeholder="Вес (1.5 кг)">
         </div>
-        
         <img id="photoPreview" class="photo-preview hidden" alt="">
-        
         <div class="file-input-wrapper">
-          <input type="file" id="pPhoto" accept="image/jpeg,image/png">
+          <input type="file" id="pPhoto" accept="image/jpeg,image/png,image/webp">
           <div class="file-input-label"><span>📷 Выбрать фото</span></div>
         </div>
         <input type="text" id="pPhotoUrl" placeholder="ИЛИ вставьте ссылку (http...)">
-        
         <button class="btn-primary" id="saveBtn" onclick="saveProduct()">Сохранить</button>
         <button class="btn-secondary hidden" id="cancelBtn" onclick="cancelEdit()">Отмена</button>
       </div>
     </div>
 
-    <!-- Список товаров -->
     <div class="admin-section">
       <h3>Управление товарами</h3>
       <div class="search-box" style="margin-bottom:10px;">
@@ -285,7 +267,6 @@ input:focus { border-color: var(--link); }
       <div id="adminProductList" class="admin-list"></div>
     </div>
 
-    <!-- Дни -->
     <div class="admin-section">
       <h3>Доступные дни</h3>
       <div class="admin-form" style="margin-bottom:12px;">
@@ -295,7 +276,6 @@ input:focus { border-color: var(--link); }
       <div id="adminDaysList" class="admin-list"></div>
     </div>
 
-    <!-- Пользователи -->
     <div class="admin-section">
       <h3>Пользователи</h3>
       <div id="userList" class="admin-list"></div>
@@ -339,44 +319,48 @@ const formatPrice = (n) => `${Number(n || 0).toFixed(2)} BYN`;
 function showAlert(msg) { alert(msg); }
 function showScreen(name) { ['login', 'pending', 'main'].forEach(s => document.getElementById(s + 'Screen').classList.toggle('hidden', s !== name)); }
 function saveSession(u){ try { localStorage.setItem(SESSION_KEY, JSON.stringify(u)); } catch {} }
-function loadSession(){ try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } }
 function clearSession(){ localStorage.removeItem(SESSION_KEY); }
 function saveCart(){ try { localStorage.setItem(CART_KEY, JSON.stringify(state.cart)); } catch {} }
 function loadCart(){ try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { return []; } }
+
+/* ============ SECURE EDGE FUNCTION CALL ============ */
+async function adminAction(action, payload = {}) {
+  const initData = window.Telegram?.WebApp?.initData;
+  if (!initData) throw new Error("Откройте приложение через Telegram");
+
+  const { data, error } = await db.functions.invoke("admin", {
+    body: { initData, action, payload },
+  });
+
+  if (error) throw new Error(error.message || "Ошибка запроса");
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
 
 /* ============ INIT ============ */
 async function init() {
   const tg = window.Telegram?.WebApp;
   if (tg) { tg.ready(); tg.expand?.(); }
   state.cart = loadCart(); updateCartUI();
-  
-  const tgUser = tg?.initDataUnsafe?.user;
-  if (tgUser?.id) { 
-    try { await doLogin(tgUser.id, tgUser.first_name || '', tgUser.username || '', { silent: true }); return; } 
-    catch (e) {} 
-  }
-  
-  const saved = loadSession();
-  if (saved?.id) { 
-    try { await doLogin(saved.id, saved.name, saved.username, { silent: true }); return; } 
-    catch { clearSession(); } 
+
+  if (tg?.initData) {
+    try { await doLogin({ silent: true }); return; } catch (e) {}
   }
   showScreen('login');
 }
 
-/* ============ LOGIN & ANTI-SPAM ============ */
+/* ============ LOGIN ============ */
 async function loginTelegram(btn) {
   if (btn.disabled) return;
   const tg = window.Telegram?.WebApp; const user = tg?.initDataUnsafe?.user;
-  
-  if (!user) return showAlert('Вы открыли приложение вне Telegram.');
+  if (!tg?.initData || !user) return showAlert('Вы открыли приложение вне Telegram.');
   if (user.is_bot) return showAlert('Доступ для ботов запрещен.');
   
   btn.disabled = true; 
   const origText = btn.innerHTML;
   btn.innerHTML = 'Вход...';
   
-  try { await doLogin(user.id, user.first_name, user.username, { silent: false }); } 
+  try { await doLogin({ silent: false }); } 
   catch (e) { btn.disabled = false; btn.innerHTML = origText; }
 }
 
@@ -384,57 +368,38 @@ async function checkStatusAgain(btn) {
   if (btn.disabled) return;
   btn.disabled = true;
   btn.textContent = 'Проверка...';
-  const saved = loadSession(); 
-  if (saved?.id) await doLogin(saved.id, saved.name, saved.username, { silent: false }); 
+  try { await doLogin({ silent: false }); } catch (e) {}
   btn.disabled = false;
   btn.textContent = 'Проверить статус';
 }
 
-async function doLogin(id, name, username, { silent = false } = {}) {
+async function doLogin({ silent = false } = {}) {
   try {
-    if (!id || id < 100000) throw new Error('Некорректный ID.');
-    if (username && username.length > 50) throw new Error('Слишком длинный никнейм.');
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if (!window.Telegram?.WebApp?.initData) throw new Error('Откройте приложение через Telegram.');
+    if (!tgUser?.id || tgUser.id < 100000) throw new Error('Некорректный ID.');
 
-    const { data: user, error } = await db.from('users').select('*').eq('telegram_id', id).maybeSingle();
-    if (error) throw error;
-    
-    if (!user) {
-      // Кулдаун на регистрацию
-      const lastAttempt = localStorage.getItem('last_login_attempt');
-      if (lastAttempt && Date.now() - lastAttempt < 60000) {
-        throw new Error('Подождите минуту перед повторной попыткой входа.');
-      }
-      localStorage.setItem('last_login_attempt', Date.now());
+    const res = await adminAction("sync_user", {
+      name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || 'Пользователь',
+      username: tgUser.username || null
+    });
+    const user = res.user;
 
-      await db.from('users').insert([{ telegram_id: id, name: name || 'Пользователь', username: username, status: 'pending', is_admin: false }]);
-      
+    if (res.isNew) {
       fetch('/.netlify/functions/notify-access', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, username, id })
-      }).catch(err => console.log('Ошибка оповещения:', err));
-
-      saveSession({ id, name, username }); $('pendingUserId').textContent = id; showScreen('pending'); return;
+        body: JSON.stringify({ name: user.name, username: user.username, id: user.telegram_id })
+      }).catch(() => {});
     }
 
-    if (name || username) {
-      const updates = {};
-      if (name && (!user.name || user.name === 'Без имени' || user.name === 'Пользователь')) updates.name = name;
-      if (username && !user.username) updates.username = username;
-      
-      if (Object.keys(updates).length > 0) {
-        await db.from('users').update(updates).eq('telegram_id', id);
-        Object.assign(user, updates);
-      }
-    }
-
-    if (user.status === 'pending') { saveSession({ id, name: user.name, username: user.username }); $('pendingUserId').textContent = id; showScreen('pending'); return; }
-    if (user.status === 'blocked') throw new Error('Ваш доступ заблокирован.');
+    if (user.status === 'pending') { $('pendingUserId').textContent = user.telegram_id; showScreen('pending'); return; }
+    if (user.status === 'blocked' || user.status === 'block') throw new Error('Ваш доступ заблокирован.');
     
     state.user = user; 
     state.isAdmin = !!(user.is_admin === true); 
-    saveSession({ id, name: user.name, username: user.username });
+    saveSession({ id: user.telegram_id, name: user.name, username: user.username });
     
-    if (state.isAdmin) $('tabAdmin').classList.remove('hidden');
+    $('tabAdmin').classList.toggle('hidden', !state.isAdmin);
     showScreen('main'); 
     await loadProducts();
     if (state.isAdmin) { loadUsers(); loadDays(); }
@@ -444,7 +409,7 @@ async function doLogin(id, name, username, { silent = false } = {}) {
 
 function logout() { clearSession(); location.reload(); }
 
-/* ============ PRODUCTS & SEARCH ============ */
+/* ============ PRODUCTS ============ */
 async function loadProducts() {
   const { data, error } = await db.from('products').select('*').order('id', { ascending: true });
   if (error) { console.error(error); return; }
@@ -489,10 +454,9 @@ function renderShop() {
   }).join('');
 }
 
-/* ============ CART & LIMITS ============ */
+/* ============ CART ============ */
 function addToCart(id) {
   const item = state.cart.find(x => String(x.id) === String(id));
-  
   if (item) {
     if (item.qty >= 10) return showAlert('Максимум 10 шт. одного товара в корзине.');
     item.qty += 1;
@@ -500,19 +464,15 @@ function addToCart(id) {
     if (state.cart.length >= 15) return showAlert('В корзине уже 15 позиций. Оформите заказ, чтобы добавить еще.');
     state.cart.push({ id: String(id), qty: 1 });
   }
-  
   saveCart(); updateCartUI();
 }
 
 function changeQty(id, delta) {
   const item = state.cart.find(x => String(x.id) === String(id));
   if (!item) return;
-  
   if (delta > 0 && item.qty >= 10) return showAlert('Максимум 10 шт. одного товара.');
-  
   item.qty += delta;
   if (item.qty <= 0) state.cart = state.cart.filter(x => String(x.id) !== String(id));
-  
   saveCart(); renderCart(); updateCartUI();
 }
 
@@ -576,6 +536,16 @@ async function checkout() {
   btn.textContent = 'Отправка...'; btn.disabled = true;
   
   try {
+    const itemsForServer = state.cart.map(item => ({
+      id: Number(item.id),
+      qty: Number(item.qty)
+    }));
+
+    await adminAction("create_order", {
+      items: itemsForServer,
+      delivery_date: null
+    });
+
     const cartData = state.cart.map(item => {
       const p = state.allProducts.find(x => String(x.id) === String(item.id));
       return { title: p.title, qty: item.qty, weight: p.weight || '' };
@@ -587,12 +557,10 @@ async function checkout() {
       date: new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' })
     };
     
-    const res = await fetch('/.netlify/functions/send-order', {
+    fetch('/.netlify/functions/send-order', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    });
-    
-    if (!res.ok) throw new Error('Ошибка сервера (Netlify).');
+    }).catch(() => {});
     
     showAlert('Заказ оформлен!');
     state.cart = []; saveCart(); updateCartUI(); closeCart();
@@ -612,7 +580,6 @@ function renderAdminList() {
     list.innerHTML = `<div class="empty-cart">Ничего не найдено</div>`;
     return;
   }
-  
   list.innerHTML = state.products.map(p => {
     const img = p.image_url ? `<img src="${esc(p.image_url)}" referrerpolicy="no-referrer">` : `<div class="ph">📦</div>`;
     const weightStr = p.weight ? `${esc(p.weight)} | ` : '';
@@ -651,10 +618,8 @@ function editProduct(id) {
   $('editProductId').value = id; $('pTitle').value = p.title || ''; $('pDesc').value = p.description || ''; $('pPrice').value = p.price || ''; $('pWeight').value = p.weight || '';
   $('saveBtn').textContent = 'Обновить'; $('cancelBtn').classList.remove('hidden');
   $('pPhotoUrl').value = p.image_url || '';
-  
   if (p.image_url) { $('photoPreview').src = p.image_url; $('photoPreview').classList.remove('hidden'); } 
   else { $('photoPreview').classList.add('hidden'); $('photoPreview').src = ''; }
-  
   pendingPhotoFile = null; $('pPhoto').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -677,6 +642,15 @@ function compressImage(file, maxSize = 1024, quality = 0.82) {
   });
 }
 
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 async function saveProduct() {
   if (isSaving) return;
   const title = $('pTitle').value.trim(), desc = $('pDesc').value.trim(), price = Number($('pPrice').value), weight = $('pWeight').value.trim(), manualUrl = $('pPhotoUrl').value.trim();
@@ -689,19 +663,21 @@ async function saveProduct() {
     let photoUrl = editingId ? (state.allProducts.find(p => String(p.id) === String(editingId))?.image_url || null) : null;
     if (manualUrl) { photoUrl = manualUrl; } 
     else if (pendingPhotoFile) {
-      const compressed = await compressImage(pendingPhotoFile, 1024, 0.82); const path = `products/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
-      const { error: upErr } = await db.storage.from('photos').upload(path, compressed, { contentType: 'image/jpeg' }); 
-      if (upErr) throw new Error('Ошибка фото: ' + upErr.message);
-      const { data: urlData } = db.storage.from('photos').getPublicUrl(path); photoUrl = urlData.publicUrl;
+      const compressed = await compressImage(pendingPhotoFile, 1024, 0.82);
+      const base64 = await fileToBase64(compressed);
+      const upRes = await adminAction("upload_image", {
+        filename: compressed.name,
+        base64,
+        mime: compressed.type || 'image/jpeg'
+      });
+      photoUrl = upRes.url;
     }
     
     const payload = { title, description: desc || null, price, weight: weight || null, image_url: photoUrl };
     if (editingId) { 
-      const { error } = await db.from('products').update(payload).eq('id', editingId); 
-      if (error) throw error; 
+      await adminAction("update_product", { id: editingId, patch: payload });
     } else { 
-      const { error } = await db.from('products').insert([payload]); 
-      if (error) throw error; 
+      await adminAction("add_product", payload);
     }
     
     $('shopSearch').value = ''; $('adminSearch').value = ''; 
@@ -712,15 +688,15 @@ async function saveProduct() {
 
 async function deleteProduct(id) {
   if (!confirm('Удалить?')) return;
-  try { await db.from('products').delete().eq('id', id); $('shopSearch').value = ''; $('adminSearch').value = ''; await loadProducts(); } 
+  try { await adminAction("delete_product", { id }); $('shopSearch').value = ''; $('adminSearch').value = ''; await loadProducts(); } 
   catch (e) { showAlert(e.message); }
 }
 
 /* ============ ADMIN: DAYS ============ */
 async function loadDays() {
   if (!state.isAdmin) return;
-  const { data } = await db.from('available_days').select('*').order('date');
-  state.daysList = data || [];
+  const res = await adminAction("list_days");
+  state.daysList = res.days || [];
   renderDays();
 }
 function renderDays() {
@@ -735,17 +711,22 @@ function renderDays() {
 async function addAvailableDay() {
   const date = $('adminDate').value; if (!date) return;
   if (state.daysList.some(d => d.date === date)) return showAlert('Этот день уже добавлен');
-  const { error } = await db.from('available_days').insert([{ date }]);
-  if (error) showAlert(error.message); else { $('adminDate').value = ''; loadDays(); }
+  try {
+    await adminAction("add_day", { date });
+    $('adminDate').value = '';
+    loadDays();
+  } catch (e) { showAlert(e.message); }
 }
 async function removeDay(id) {
-  await db.from('available_days').delete().eq('id', id); loadDays();
+  try { await adminAction("remove_day", { id }); loadDays(); } catch (e) { showAlert(e.message); }
 }
 
 /* ============ ADMIN: USERS ============ */
 async function loadUsers() {
-  const { data } = await db.from('users').select('*').order('telegram_id'); 
-  state.usersList = data || [];
+  try {
+    const res = await adminAction("list_users");
+    state.usersList = res.users || [];
+  } catch (e) { console.error(e); return; }
   const list = $('userList'); 
   
   const pendingCount = state.usersList.filter(u => u.status === 'pending').length;
@@ -774,7 +755,7 @@ async function loadUsers() {
         </div>
         <div class="actions">
           ${u.status === 'pending' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.telegram_id)}', 'active')">Одобрить</button>` : ''}
-          ${isActive && u.telegram_id !== state.user.telegram_id ? `<button class="btn-small block" onclick="updateUserStatus('${esc(u.telegram_id)}', 'blocked')">Блок</button>` : ''}
+          ${isActive && String(u.telegram_id) !== String(state.user.telegram_id) ? `<button class="btn-small block" onclick="updateUserStatus('${esc(u.telegram_id)}', 'blocked')">Блок</button>` : ''}
           ${u.status === 'blocked' ? `<button class="btn-small approve" onclick="updateUserStatus('${esc(u.telegram_id)}', 'active')">Разблок</button>` : ''}
         </div>
       </div>`;
@@ -782,7 +763,7 @@ async function loadUsers() {
 }
 
 async function updateUserStatus(telegram_id, newStatus) { 
-  try { await db.from('users').update({ status: newStatus }).eq('telegram_id', telegram_id); loadUsers(); } 
+  try { await adminAction("set_user_status", { telegram_id, status: newStatus }); loadUsers(); } 
   catch (e) { alert('Ошибка при смене статуса: ' + e.message); }
 }
 
@@ -792,11 +773,9 @@ function switchTab(name) {
   $('adminTab').classList.toggle('hidden', name !== 'admin');
   $('tabShop').classList.toggle('active', name === 'shop');
   $('tabAdmin').classList.toggle('active', name === 'admin');
-  
   if (name === 'admin') { loadUsers(); loadDays(); }
 }
 
-// Запуск приложения
 init();
 </script>
 </body>
