@@ -328,7 +328,7 @@ async function adminAction(action, payload = {}) {
   const initData = window.Telegram?.WebApp?.initData;
   if (!initData) throw new Error("Откройте приложение через Telegram");
 
-  const { data, error } = await db.functions.invoke("admin", {
+  const { data, error } = await db.functions.invoke("super-handler", {
     body: { initData, action, payload },
   });
 
