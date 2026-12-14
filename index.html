@@ -220,13 +220,6 @@ input:focus { border-color: var(--link); }
       <span class="btn-icon">✈️</span> <span class="btn-label">Войти через Telegram</span>
     </button>
     <div class="trust"><span>🔒</span> <span>Безопасный вход</span></div>
-    <details class="fallback">
-      <summary>Проблемы со входом?</summary>
-      <div class="fallback-body">
-        <input type="number" id="testId" placeholder="Ваш Telegram ID" inputmode="numeric">
-        <button class="btn-secondary" onclick="manualLogin()">Войти по ID</button>
-      </div>
-    </details>
   </div>
 </div>
 
@@ -385,12 +378,6 @@ async function loginTelegram(btn) {
   
   try { await doLogin(user.id, user.first_name, user.username, { silent: false }); } 
   catch (e) { btn.disabled = false; btn.innerHTML = origText; }
-}
-
-async function manualLogin() { 
-  const id = Number($('testId').value.trim()); 
-  if (!id || id < 100000) return showAlert('Введите корректный Telegram ID'); 
-  try { await doLogin(id, '', '', { silent: false }); } catch (e) {} 
 }
 
 async function checkStatusAgain(btn) {
