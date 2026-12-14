@@ -328,11 +328,23 @@ async function adminAction(action, payload = {}) {
   const initData = window.Telegram?.WebApp?.initData;
   if (!initData) throw new Error("Откройте приложение через Telegram");
 
-  const { data, error } = await db.functions.invoke("super-handler", {
-    body: { initData, action, payload },
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/super-handler`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+    },
+    body: JSON.stringify({ initData, action, payload }),
   });
 
-  if (error) throw new Error(error.message || "Ошибка запроса");
+  const text = await res.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch {}
+
+  if (!res.ok) {
+    throw new Error(data?.error || `HTTP ${res.status}: ${text}`);
+  }
   if (data?.error) throw new Error(data.error);
   return data;
 }
