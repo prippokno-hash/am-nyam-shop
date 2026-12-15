@@ -548,33 +548,31 @@ async function checkout() {
   btn.textContent = 'Отправка...'; btn.disabled = true;
   
   try {
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) throw new Error("Откройте приложение через Telegram");
+
     const itemsForServer = state.cart.map(item => ({
       id: Number(item.id),
       qty: Number(item.qty)
     }));
 
-    await adminAction("create_order", {
+    const orderRes = await adminAction("create_order", {
       items: itemsForServer,
       delivery_date: null
     });
 
-    const cartData = state.cart.map(item => {
-      const p = state.allProducts.find(x => String(x.id) === String(item.id));
-      return { title: p.title, qty: item.qty, weight: p.weight || '' };
-    });
-    
     const payload = {
-      user: { username: state.user.username || state.user.name || 'Клиент', id: state.user.telegram_id },
-      cart: cartData, total: cartTotal(),
-      date: new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Minsk' })
+      initData,
+      items: itemsForServer
     };
     
     fetch('/.netlify/functions/send-order', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     }).catch(() => {});
     
-    showAlert('Заказ оформлен!');
+    showAlert(`Заказ оформлен! Итого: ${formatPrice(orderRes.total)}`);
     state.cart = []; saveCart(); updateCartUI(); closeCart();
   } catch (e) {
     showAlert('Ошибка: ' + e.message);
